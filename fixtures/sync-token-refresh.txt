@@ -1,0 +1,4 @@
+2026-11-26T12:00:00Z INFO sync job=demo-42 started batch=fictional-drawings
+2026-11-26T12:00:01Z ERROR auth token refresh failed status=401 reason=invalid_grant
+2026-11-26T12:00:02Z WARN sync job=demo-42 waiting for a refreshed token
+2026-11-26T12:00:32Z ERROR sync job=demo-42 request timed out after 30s

@@ -1,0 +1,125 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Engineering Diagnostics",
+    "version": "1.0.0",
+    "description": "Worker interface for the scoped ServiceNow Engineering Support Diagnostics app. The ServiceNow form owns the human review and Incident publication actions."
+  },
+  "servers": [{
+    "url": "https://{instance}.service-now.com/api/{scope}/v1/engineering_diagnostics",
+    "variables": {
+      "instance": { "default": "dev000000", "description": "Your ServiceNow Personal Developer Instance" },
+      "scope": { "default": "x_sned_diagnostics", "description": "App scope from now.config.json" }
+    }
+  }],
+  "security": [{ "PdiBasic": [] }, { "BearerAuth": [] }],
+  "paths": {
+    "/requests/{sys_id}": {
+      "parameters": [{ "$ref": "#/components/parameters/RequestId" }],
+      "get": {
+        "operationId": "getDiagnosticRequest",
+        "responses": {
+          "200": {
+            "description": "Queued input or current review outcome",
+            "content": { "application/json": { "schema": {
+              "type": "object",
+              "required": ["result"],
+              "properties": { "result": { "oneOf": [
+                { "$ref": "#/components/schemas/QueuedRequest" },
+                { "$ref": "#/components/schemas/ReviewedRequest" }
+              ] } }
+            } } }
+          },
+          "400": { "description": "Invalid sys_id" },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Worker access required" },
+          "404": { "description": "Request not found" },
+          "409": { "description": "Request state is draft or posting. Stop processing this run." },
+          "422": { "description": "The queued .txt attachment is missing, unreadable, empty, or larger than 24 KiB" }
+        }
+      }
+    },
+    "/requests/{sys_id}/analysis": {
+      "parameters": [{ "$ref": "#/components/parameters/RequestId" }],
+      "put": {
+        "operationId": "submitDiagnosticAnalysis",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AnalysisSubmission" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Submission accepted or a receipt for a previous submission with the same analysis_id",
+            "content": { "application/json": { "schema": {
+              "type": "object",
+              "required": ["result"],
+              "properties": { "result": { "$ref": "#/components/schemas/AnalysisReceipt" } }
+            } } }
+          },
+          "400": { "description": "Invalid sys_id or invalid analysis payload" },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Worker access required" },
+          "404": { "description": "Request not found" },
+          "409": { "description": "The request was not queued or already accepted a different analysis_id. Stop processing this run." }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "PdiBasic": { "type": "http", "scheme": "basic" },
+      "BearerAuth": { "type": "http", "scheme": "bearer" }
+    },
+    "parameters": {
+      "RequestId": {
+        "name": "sys_id", "in": "path", "required": true,
+        "schema": { "$ref": "#/components/schemas/SysId" }
+      }
+    },
+    "schemas": {
+      "SysId": { "type": "string", "pattern": "^[a-f0-9]{32}$" },
+      "AnalysisId": { "type": "string", "pattern": "^[A-Za-z0-9._:-]{1,128}$" },
+      "QueuedRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_id", "incident_number", "state", "log_text"],
+        "properties": {
+          "request_id": { "$ref": "#/components/schemas/SysId" },
+          "incident_number": { "type": "string", "maxLength": 40 },
+          "state": { "type": "string", "enum": ["queued"] },
+          "log_text": { "type": "string", "minLength": 1, "maxLength": 24576, "description": "UTF-8 attachment, limited to 24 KiB before text decoding" }
+        }
+      },
+      "ReviewedRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_id", "incident_number", "state"],
+        "properties": {
+          "request_id": { "$ref": "#/components/schemas/SysId" },
+          "incident_number": { "type": "string", "maxLength": 40 },
+          "state": { "type": "string", "enum": ["review_pending", "posted", "rejected"] }
+        }
+      },
+      "AnalysisSubmission": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["analysis_id", "draft", "mode"],
+        "properties": {
+          "analysis_id": { "$ref": "#/components/schemas/AnalysisId" },
+          "draft": { "type": "string", "minLength": 1, "maxLength": 3500, "description": "Nonblank text with no NUL characters, up to 3500 UTF-16 code units" },
+          "mode": { "type": "string", "enum": ["rules", "crew"] }
+        }
+      },
+      "AnalysisReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_id", "state", "analysis_id"],
+        "properties": {
+          "request_id": { "$ref": "#/components/schemas/SysId" },
+          "state": { "type": "string", "enum": ["review_pending", "posting", "posted", "rejected"] },
+          "analysis_id": { "$ref": "#/components/schemas/AnalysisId" }
+        }
+      }
+    }
+  }
+}
