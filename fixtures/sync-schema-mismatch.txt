@@ -1,0 +1,4 @@
+2026-11-27T16:12:00Z INFO connector=DrawingSync job=demo-schema-02 started
+2026-11-27T16:12:02Z ERROR connector=DrawingSync unsupported schema: bundle version v3, target expects v2
+2026-11-27T16:12:07Z WARN connector=DrawingSync validation deferred until the next retry
+2026-11-27T16:12:37Z ERROR job=demo-schema-02 timed out waiting for target acceptance

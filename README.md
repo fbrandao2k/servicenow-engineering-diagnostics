@@ -2,6 +2,8 @@
 
 A scoped ServiceNow application and Python worker for triaging fictional engineering document-sync incidents. The worker returns a draft with numbered log evidence, a tentative cause and suggested next checks. The reviewer can edit the draft in ServiceNow before posting it as a work note.
 
+See the [demo and interview walkthrough](DEMO.md) for the two-account setup, recorded sandbox results, and a local CrewAI model run.
+
 ```mermaid
 flowchart LR
     A[Demo incident and attached log] --> B[ServiceNow Diagnostic Request]
