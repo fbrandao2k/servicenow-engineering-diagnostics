@@ -4,6 +4,43 @@ A scoped ServiceNow application and Python worker for triaging fictional enginee
 
 See the [demo and interview walkthrough](DEMO.md) for the two-account setup, recorded sandbox results, and a local CrewAI model run.
 
+## Try it in two minutes
+
+You don't need a ServiceNow account or an API key for this. The default `rules` mode reads a log file and prints the draft locally. It needs Python 3.12 or 3.13 and installs no other packages.
+
+Windows (PowerShell), from the repository root:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\engineering-diagnostics.exe analyze fixtures/sync-token-refresh.txt
+.\.venv\Scripts\engineering-diagnostics.exe analyze fixtures/timeout-only.txt
+```
+
+macOS or Linux:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e .
+.venv/bin/engineering-diagnostics analyze fixtures/sync-token-refresh.txt
+.venv/bin/engineering-diagnostics analyze fixtures/timeout-only.txt
+```
+
+The first fixture should cite the failed token refresh (`L2`) upstream of the sync timeout (`L4`). The second should report insufficient evidence. Both logs are generated from scratch for this demo. The first one prints:
+
+```text
+Engineering diagnostics draft (rules baseline)
+Triage: Authentication
+Authentication failure is a likely contributor to the sync failure.
+
+Evidence
+- [L2] 2026-11-26T12:00:01Z ERROR auth token refresh failed status=401 reason=invalid_grant
+- [L4] 2026-11-26T12:00:32Z ERROR sync job=demo-42 request timed out after 30s
+...
+```
+
+## How it works
+
 ```mermaid
 flowchart LR
     A[Demo incident and attached log] --> B[ServiceNow Diagnostic Request]
@@ -14,18 +51,7 @@ flowchart LR
     E --> F[Incident work note]
 ```
 
-## Try it locally
-
-Run these commands from the repository root using Python 3.12 and PowerShell.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e .
-.\.venv\Scripts\engineering-diagnostics.exe analyze fixtures/sync-token-refresh.txt
-.\.venv\Scripts\engineering-diagnostics.exe analyze fixtures/timeout-only.txt
-```
-
-The first fixture should cite the failed token refresh upstream of the sync timeout. The second should report insufficient evidence. Both are generated from scratch for this demo.
+## Run it with a model
 
 For a model-backed run, install the extra for your provider. This example uses Gemini with `GEMINI_API_KEY` available in the terminal environment.
 
